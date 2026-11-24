@@ -30,7 +30,7 @@ def flow(rho, p, L=1000, vmax=5, steps=1000, warmup=500, seed=0, check=True):
     tot = 0.0
     for t in range(warmup + steps):
         x, v = step(x, v, L, vmax, p, rng)
-        if check:  # conservation: N vehicles, no two share a cell
+        if check: 
             assert len(np.unique(x)) == N
         if t >= warmup:
             tot += v.mean()
