@@ -24,10 +24,9 @@ def step(x, v, L, vmax, p, rng):
 
 
 def flow(rho, p, L=1000, vmax=5, steps=1000, warmup=500, seed=0, check=True):
-    """Time-averaged flow J = rho * mean(v) [vehicles/cell/step]."""
-    rng = np.random.default_rng(seed)
-    N = round(rho * L)
-    x, v = init(L, N, rng)
+    rng = np.random.default_rng(seed) # make a random ganarator 
+    N = round(rho * L)                # calculate the number of cars N
+    x, v = init(L, N, rng)            # gets the return form init returns x and [0,0,0] arry here 
     tot = 0.0
     for t in range(warmup + steps):
         x, v = step(x, v, L, vmax, p, rng)
