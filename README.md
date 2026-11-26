@@ -2,7 +2,7 @@
 
 A vectorised NumPy simulation of the Nagel–Schreckenberg cellular automaton on a single-lane ring road, used to find the vehicle density at which free flow breaks down into phantom traffic jams and how driver randomness shifts it.
 
-**[Live demo](https://[your-github-user].github.io/[repository-name]/)** · [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/[your-github-user]/[repository-name]/blob/main/notebook/phantom-jam-nagel-schreckenberg-simulator.ipynb)
+**[Live demo](https://janidup2003.github.io/phantom-jam-nagel-schreckenberg-simulator/)** · [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/JaniduP2003/phantom-jam-nagel-schreckenberg-simulator/blob/main/notebook/phantom-jam-nagel-schreckenberg-simulator.ipynb)
 
 <!-- Add once it exists: ![Screenshot of the web demo](figures/demo-screenshot.png) -->
 
@@ -18,7 +18,7 @@ Knowing when bottleneck-free congestion emerges informs speed advisories and cap
 
 **Notebook:** click the *Open in Colab* badge above, then *Runtime → Run all*. Everything installs in the first cell and runs top-to-bottom in about 10 minutes on a free runtime. Random seeds are set and stated.
 
-**Web demo:** open the [live demo](https://[your-github-user].github.io/[repository-name]/), or download this repository and double-click `docs/index.html`. It runs entirely client-side.
+**Web demo:** open the [live demo](https://janidup2003.github.io/phantom-jam-nagel-schreckenberg-simulator/), or download this repository and double-click `docs/index.html`. It runs entirely client-side.
 
 **Run locally (optional):**
 
@@ -58,7 +58,8 @@ Checks are visible in the notebook as `assert` statements with stated tolerances
 
 - **Deterministic limit ($p = 0$):** $J = \rho\, v_{max}$ for $\rho \le 1/(v_{max}+1)$, otherwise $J = 1 - \rho$.
 - **Conservation:** the vehicle count is constant and no two vehicles share a cell, checked every step.
-- **Mean-field comparison:** flow for $p > 0$ is compared with the mean-field approximation (and/or the exact $v_{max} = 1$ result).
+- **Exact $v_{max} = 1$ result:** flow for $p > 0$ is compared with $J = \tfrac12\big(1 - \sqrt{1 - 4(1-p)\rho(1-\rho)}\big)$.
+- **Other checks:** recovery of a hidden $p$ from noisy synthetic data, Monte Carlo spread falling like $N^{-1/2}$, and loop-versus-vectorised agreement.
 
 <!-- Add once it exists: ![Verification plot](figures/verification.png) -->
 
@@ -68,20 +69,19 @@ This project applies random variate generation (Bernoulli slowdown draws, seeded
 
 ## Results
 
-Pending: will be filled in from the notebook runs.
+All values are ensembles of 30 runs with 95% confidence intervals (notebook section 5).
 
-Planned outputs:
-
-- Fundamental diagram (flow vs density) with confidence bands for several `p`
-- Space–time plots showing backward-travelling jams
-- Critical density and maximum-flow reduction as functions of `p`
-- Jam statistics: lifetime and backward wave speed
+- **Jam onset and peak flow ($v_{max}=5$):** at $p=0$ the flow peaks at $\rho = 1/6 \approx 0.17$ with $J = 0.83$. As $p$ rises the peak moves to lower density and falls: $p=0.1$ gives $\rho \approx 0.15$, $J = 0.669$; $p=0.3$ gives $\rho \approx 0.11$, $J = 0.466$; $p=0.5$ gives $\rho \approx 0.08$, $J = 0.328$ (a 61% cut).
+- **Jam waves:** they travel backwards at about 0.4–0.9 cells/step (roughly 10–24 km/h) and slow down as $p$ rises. Lifetimes are about 26–37 steps.
+- **Mixed traffic:** replacing some vehicles with slower ones ($v_{max}=3$ among 5, $p=0.2$) lowers the peak flow from 0.560 to about 0.495; 15% and 30% slow vehicles are statistically indistinguishable.
+- **Real data (NGSIM US-101):** the measured peak is $J = 0.516$ at $\rho = 0.28$. The best-fit model underestimates the peak flow by about 12%, and $v_{max}$ cannot be identified from this data alone (several values fit equally well).
+- **Speed-up:** the vectorised ensemble is 21–55× faster than the plain loop and agrees within 4 standard errors.
 
 ## Limitations and future work
 
 - Single lane, identical vehicles and synthetic parameters from the original model, so absolute values are not calibrated to a real expressway.
-- Optional validation against NGSIM I-80 / US-101 trajectory data (aggregates only).
-- Possible extension: mixed slow and fast vehicles (bus and car) and their effect on the critical density.
+- Validation against NGSIM US-101 is limited to the fundamental diagram; jam-wave speed is not compared with real data.
+- Mixed traffic uses one slow class only; more vehicle types are future work.
 
 ## Key references
 

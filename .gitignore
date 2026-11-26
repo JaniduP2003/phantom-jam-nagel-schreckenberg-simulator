@@ -6,4 +6,5 @@ Thumbs.db
 .env
 *.key
 CLAUDE.md
+PROJECT.md
 .claude/
