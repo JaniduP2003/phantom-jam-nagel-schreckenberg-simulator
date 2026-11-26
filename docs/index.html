@@ -54,6 +54,7 @@
   button:hover { background:var(--line); }
   button:active { transform:translateY(1px); }
   button:focus-visible, input:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+  button:disabled { opacity:.45; cursor:not-allowed; }
   button.primary { background:var(--accent); border-color:var(--accent); color:var(--accent-ink); font-weight:600; min-width:84px; }
   button.primary:hover { filter:brightness(1.1); background:var(--accent); }
   kbd { font:inherit; font-size:.72rem; padding:0 5px; border:1px solid var(--line); border-radius:4px; color:var(--muted); margin-left:4px; }
@@ -129,7 +130,8 @@
   <div class="grid hero">
     <section class="card" aria-label="Ring road">
       <div class="toolbar">
-        <button id="toggleBtn" class="primary" aria-pressed="false">Start<kbd>Space</kbd></button>
+        <button id="startBtn" class="primary">Start<kbd>Space</kbd></button>
+        <button id="pauseBtn" disabled>Pause<kbd>Space</kbd></button>
         <button id="stepBtn" title="Advance one step">Step<kbd>S</kbd></button>
         <button id="brakeBtn" title="Stop one random car and watch the wave">Tap brakes<kbd>B</kbd></button>
         <button id="resetBtn">Reset<kbd>R</kbd></button>
@@ -461,7 +463,7 @@ function loop(ts) {
   if (running) frame = requestAnimationFrame(loop);
 }
 
-function setToggle() { $("toggleBtn").firstChild.textContent = running ? "Pause" : "Start"; $("toggleBtn").setAttribute("aria-pressed", running); }
+function setToggle() { $("startBtn").disabled = running; $("pauseBtn").disabled = !running; }
 function start() { if (running) return; running = true; lastTs = 0; acc = 0; setToggle(); frame = requestAnimationFrame(loop); }
 function pause() { running = false; if (frame) cancelAnimationFrame(frame); setToggle(); }
 function toggle() { running ? pause() : start(); }
@@ -494,14 +496,18 @@ function reference() {                        // * p = 0, rho = 0.05 -> J = 0.25
   $("refBadge").textContent = ok ? "PASS" : "FAIL"; $("refBadge").className = "badge " + (ok ? "ok" : "bad");
 }
 
-$("toggleBtn").addEventListener("click", toggle);
+$("startBtn").addEventListener("click", start);
+$("pauseBtn").addEventListener("click", pause);
 $("stepBtn").addEventListener("click", stepOnce);
 $("brakeBtn").addEventListener("click", tapBrakes);
 $("resetBtn").addEventListener("click", reset);
 $("refBtn").addEventListener("click", reference);
 document.querySelectorAll(".presets button").forEach((b) => b.addEventListener("click", () => applyPreset(b)));
-["rho", "p", "vmax"].forEach((id) => $(id).addEventListener("input", showParams));
-["rho", "vmax", "seed"].forEach((id) => $(id).addEventListener("change", reset));
+// * road knobs rebuild the road at once and keep playing if it was playing (no need to press Start again)
+function restart() { const was = running; reset(); if (was) start(); }
+$("p").addEventListener("input", showParams);
+["rho", "vmax"].forEach((id) => $(id).addEventListener("input", () => { showParams(); restart(); }));
+$("seed").addEventListener("input", restart);
 
 document.addEventListener("keydown", (e) => {
   if (e.ctrlKey || e.metaKey || e.altKey || e.target.matches("input[type=number]")) return;
