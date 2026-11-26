@@ -4,17 +4,20 @@
 
 ![Labelled screenshot of the demo](figures/demo-screenshot-labelled.png)
 
-> Draft: the controls below are the planned ones. Check them against `docs/index.html` and add the labelled screenshot once the demo is built.
-
 ## Controls
 
 | Control | What it does | Range | Default |
 |---|---|---|---|
-| Density ρ | Share of road cells holding a car (cars / cell) | 0.02 – 0.90 | 0.20 |
-| Slowdown probability p | Chance each car randomly slows by 1 per step | 0 – 1 | 0.30 |
-| Maximum speed v_max | Speed limit in cells / step (1 cell = 7.5 m, 1 step = 1 s) | 1 – 8 | 5 |
-| Start / Pause | Runs or pauses the simulation | — | — |
-| Reset | Clears the run and applies the current settings | — | — |
+| Density ρ | Share of road cells holding a car (cars / cell). Restarts the run | 0.02 – 0.98 | 0.25 |
+| Braking probability p | Chance each car randomly slows by 1 per step. Applies live | 0 – 1 | 0.30 |
+| Speed limit v_max | Cells / step (1 cell = 7.5 m, 1 step = 1 s). Restarts the run | 1 – 10 | 5 |
+| Random seed | Same seed, same run. Restarts the run | 0 and up | 0 |
+| Playback | Steps simulated per animation frame | 1 – 20 | 2 |
+| Start / Pause (`Space`) | Runs or pauses the simulation | — | — |
+| Step (`S`) | Advances exactly one step | — | — |
+| Tap brakes (`B`) | Stops one random car; with p = 0 you can follow the wave it starts | — | — |
+| Reset (`R`) | Rebuilds the road with the current settings | — | — |
+| Scenarios | Free flow, Phantom jams, Gridlock, Reference: set ρ, p, v_max and start | — | — |
 
 ## Reading the outputs
 

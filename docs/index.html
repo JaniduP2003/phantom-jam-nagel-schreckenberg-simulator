@@ -5,119 +5,220 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Phantom Jam Lab: Nagel–Schreckenberg Ring Road</title>
 <style>
-  :root { --ink:#1b2430; --muted:#5d6876; --line:#d8dee6; --accent:#1f6f8b; --bg:#f1f4f7; --ok:#1a7f37; --bad:#c0392b; }
-  * { box-sizing: border-box; }
-  body { margin:0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color:var(--ink); background:var(--bg); }
-  .hero { background:linear-gradient(120deg,#12283d,#1f6f8b); color:#fff; padding:22px 20px; }
-  .hero-in { max-width:1200px; margin:0 auto; }
-  .hero h1 { margin:0; font-size:1.6rem; }
-  .hero p { margin:6px 0 12px; opacity:.9; max-width:720px; }
-  .chips span { display:inline-block; background:rgba(255,255,255,.15); border-radius:20px; padding:3px 12px; margin:0 6px 4px 0; font-size:.85rem; }
-  main { display:grid; grid-template-columns:300px 1fr; gap:16px; padding:16px 20px; max-width:1200px; margin:0 auto; }
-  @media (max-width:850px) { main { grid-template-columns:1fr; } }
-  .panel { background:#fff; border:1px solid var(--line); border-radius:10px; padding:14px; }
-  h2 { margin:0 0 6px; font-size:1.05rem; }
-  label { display:block; font-size:.9rem; margin:12px 0 4px; }
-  label span { float:right; font-variant-numeric:tabular-nums; color:var(--muted); }
-  input[type=range] { width:100%; }
-  input[type=number] { width:100%; padding:6px; border:1px solid var(--line); border-radius:4px; }
-  .buttons { display:flex; gap:8px; margin-top:16px; }
-  button { flex:1; padding:8px; border:1px solid var(--accent); background:var(--accent); color:#fff; border-radius:6px; font-size:.95rem; cursor:pointer; }
-  button.secondary { background:#fff; color:var(--accent); }
-  button:disabled { opacity:.45; cursor:not-allowed; }
-  .wide { width:100%; margin-top:8px; }
-  .views { display:grid; grid-template-columns:360px 1fr; gap:12px; align-items:start; }
-  @media (max-width:1050px) { .views { grid-template-columns:1fr; } }
-  canvas { width:100%; display:block; background:#fff; border:1px solid var(--line); border-radius:6px; }
-  #ring { max-width:360px; aspect-ratio:1; }
-  #st { aspect-ratio:1000/300; }
-  .cap { font-size:.8rem; color:var(--muted); margin:4px 0 0; }
-  .stats { display:grid; grid-template-columns:repeat(auto-fit,minmax(140px,1fr)); gap:10px; margin-top:14px; }
-  .stat { border:1px solid var(--line); border-radius:6px; padding:9px; }
-  .stat .k { font-size:.78rem; color:var(--muted); }
-  .stat .v { font-size:1.2rem; font-variant-numeric:tabular-nums; }
+  /* dark "instrument" theme; the plots stay dark in both themes */
+  :root {
+    --bg:#0b1220; --card:#121b2e; --card2:#17223a; --ink:#e7edf7; --muted:#93a3bb; --line:#24324d;
+    --accent:#4cc9f0; --accent-ink:#04202b; --ok:#3ddc97; --bad:#ff6b6b; --plot:#0b1220;
+    --radius:14px;
+  }
+  @media (prefers-color-scheme: light) {
+    :root { --bg:#eef2f7; --card:#fff; --card2:#f4f7fb; --ink:#14202f; --muted:#5b6b80; --line:#d6dee9;
+            --accent:#0b7a9e; --accent-ink:#fff; --ok:#1a7f37; --bad:#c0392b; }
+  }
+  * { box-sizing:border-box; }
+  html { color-scheme: dark light; }
+  body { margin:0; background:var(--bg); color:var(--ink); line-height:1.45;
+         font-family: Inter, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  .wrap { max-width:1180px; margin:0 auto; padding:0 20px; }
+  .num { font-variant-numeric:tabular-nums; }
+
+  /* header */
+  .top { padding:26px 0 18px; border-bottom:1px solid var(--line);
+         background:radial-gradient(900px 260px at 15% -40%, rgba(76,201,240,.18), transparent); }
+  .top h1 { margin:0; font-size:clamp(1.5rem,3vw,2.1rem); letter-spacing:-.02em; }
+  .top h1 b { color:var(--accent); font-weight:700; }
+  .top p { margin:8px 0 12px; color:var(--muted); max-width:760px; }
+  .chips { display:flex; flex-wrap:wrap; gap:8px; }
+  .chip { font-size:.8rem; padding:3px 11px; border:1px solid var(--line); border-radius:99px; color:var(--muted); background:var(--card); }
+
+  /* cards + grid */
+  .grid { display:grid; gap:16px; margin:16px 0; }
+  .hero { grid-template-columns: minmax(300px,440px) 1fr; }
+  .two  { grid-template-columns: 1fr 1fr; }
+  .dock { grid-template-columns: repeat(3, 1fr); }
+  @media (max-width:900px) { .hero, .two, .dock { grid-template-columns:1fr; } }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:var(--radius); padding:16px; }
+  .card h2 { margin:0 0 10px; font-size:.78rem; text-transform:uppercase; letter-spacing:.09em; color:var(--muted); font-weight:600; }
+  .cap { font-size:.8rem; color:var(--muted); margin:8px 0 0; }
+
+  /* canvases: CSS sets the size, JS matches the pixel buffer to it (sharp on HiDPI) */
+  canvas { display:block; width:100%; background:var(--plot); border-radius:10px; }
+  #ring { aspect-ratio:1; }
+  #st   { height:clamp(220px, 30vw, 340px); }
+  #fd   { height:230px; }
+
+  /* toolbar */
+  .toolbar { display:flex; flex-wrap:wrap; gap:8px; margin-bottom:12px; }
+  button { font:inherit; font-size:.9rem; padding:8px 14px; border-radius:9px; cursor:pointer;
+           border:1px solid var(--line); background:var(--card2); color:var(--ink); transition:background .15s, transform .05s; }
+  button:hover { background:var(--line); }
+  button:active { transform:translateY(1px); }
+  button:focus-visible, input:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+  button.primary { background:var(--accent); border-color:var(--accent); color:var(--accent-ink); font-weight:600; min-width:84px; }
+  button.primary:hover { filter:brightness(1.1); background:var(--accent); }
+  kbd { font:inherit; font-size:.72rem; padding:0 5px; border:1px solid var(--line); border-radius:4px; color:var(--muted); margin-left:4px; }
+
+  /* KPIs */
+  .kpis { display:grid; grid-template-columns:repeat(3,1fr); gap:12px; }
+  @media (max-width:560px) { .kpis { grid-template-columns:1fr; } }
+  .kpi { background:var(--card2); border:1px solid var(--line); border-radius:12px; padding:12px 14px; }
+  .kpi.big { grid-column:1 / -1; }
+  .kpi .k { font-size:.78rem; color:var(--muted); }
+  .kpi .v { font-size:1.5rem; font-weight:650; font-variant-numeric:tabular-nums; }
+  .kpi.big .v { font-size:2.6rem; letter-spacing:-.02em; color:var(--accent); }
+  .kpi .sub { font-size:.82rem; color:var(--muted); min-height:1.2em; }
+  .bar { height:5px; border-radius:3px; background:var(--line); margin-top:8px; overflow:hidden; }
+  .bar i { display:block; height:100%; width:0; background:var(--accent); transition:width .2s; }
+  .status { display:flex; flex-wrap:wrap; gap:6px 18px; margin-top:12px; font-size:.85rem; color:var(--muted); }
   .ok { color:var(--ok); } .bad { color:var(--bad); }
-  .bottom { max-width:1200px; margin:0 auto; padding:0 20px 24px; display:grid; gap:16px; }
-  details summary { cursor:pointer; font-weight:600; }
-  details p, details li { font-size:.92rem; line-height:1.45; }
-  footer { text-align:center; color:var(--muted); font-size:.8rem; padding:0 0 20px; }
+
+  /* legend */
+  .legend { display:flex; align-items:center; gap:10px; margin-top:10px; font-size:.78rem; color:var(--muted); }
+  .legend i { flex:1; max-width:260px; height:10px; border-radius:5px;
+    background:linear-gradient(90deg,#d73027 0 16.6%,#fc8d59 0 33.3%,#fee08b 0 50%,#d9ef8b 0 66.6%,#91cf60 0 83.3%,#1a9850 0); }
+
+  /* controls */
+  label { display:flex; justify-content:space-between; font-size:.9rem; margin:14px 0 4px; }
+  label:first-of-type { margin-top:0; }
+  label output { color:var(--accent); font-variant-numeric:tabular-nums; }
+  input[type=range] { width:100%; accent-color:var(--accent); }
+  input[type=number] { width:100%; padding:7px 9px; border-radius:8px; border:1px solid var(--line); background:var(--card2); color:var(--ink); font:inherit; }
+  .tag { display:inline-block; font-size:.7rem; padding:1px 8px; border-radius:99px; margin-left:6px; border:1px solid var(--line); color:var(--muted); text-transform:none; letter-spacing:0; }
+  .presets { display:flex; flex-direction:column; gap:8px; }
+  .presets button { text-align:left; }
+  .presets small { display:block; color:var(--muted); font-size:.76rem; }
+
+  /* verification */
+  .badge { display:inline-block; padding:3px 12px; border-radius:99px; font-weight:700; font-size:.82rem; background:var(--line); color:var(--muted); }
+  .badge.ok { background:rgba(61,220,151,.16); color:var(--ok); }
+  .badge.bad { background:rgba(255,107,107,.16); color:var(--bad); }
+  #refOut { margin:10px 0; }
+
+  /* about */
+  .rules { display:grid; grid-template-columns:repeat(4,1fr); gap:12px; counter-reset:r; padding:0; margin:0 0 14px; list-style:none; }
+  @media (max-width:900px) { .rules { grid-template-columns:1fr 1fr; } }
+  .rules li { counter-increment:r; background:var(--card2); border:1px solid var(--line); border-radius:12px; padding:12px; font-size:.9rem; }
+  .rules li::before { content:counter(r); display:block; font-weight:700; color:var(--accent); font-size:1.3rem; }
+  .about ul { margin:0; padding-left:1.1em; font-size:.9rem; color:var(--muted); }
+  footer { text-align:center; color:var(--muted); font-size:.82rem; padding:8px 0 28px; }
+  footer a { color:var(--accent); }
+  .sr { position:absolute; left:-9999px; }
 </style>
 </head>
 <body>
-<header class="hero"><div class="hero-in">
-  <h1>Phantom Jam Lab: Nagel–Schreckenberg ring road</h1>
-  <p>Cars on a circular road with no bottleneck can still form stop-and-go jams from random braking alone. Change the density, the braking probability and the speed limit, then watch the jams appear and drift backwards.</p>
-  <div class="chips"><span>L = 1000 cells</span><span>1 cell = 7.5 m</span><span>1 step = 1 s</span><span>1 cell/step = 27 km/h</span></div>
+<header class="top"><div class="wrap">
+  <h1>Phantom Jam <b>Lab</b></h1>
+  <p>A ring road with no bottleneck, no accident and no ramp can still fill with stop-and-go jams. Random braking alone is enough: one car slows, the car behind it slows more, and a wave of stopped cars drifts backwards. Pick a scenario and watch it appear.</p>
+  <div class="chips"><span class="chip">L = 1000 cells</span><span class="chip">1 cell = 7.5 m</span><span class="chip">1 step = 1 s</span><span class="chip">1 cell/step = 27 km/h</span></div>
 </div></header>
 
-<main>
-  <section class="panel" aria-label="Controls">
-    <h2>Controls</h2>
-    <label for="rho">Density ρ <span id="rhoVal"></span></label>
-    <input id="rho" type="range" min="0.02" max="0.98" step="0.01" value="0.20">
-    <label for="p">Braking probability p <span id="pVal"></span></label>
-    <input id="p" type="range" min="0" max="1" step="0.05" value="0.25">
-    <label for="vmax">Speed limit v_max (cells/step) <span id="vmaxVal"></span></label>
-    <input id="vmax" type="range" min="1" max="10" step="1" value="5">
-    <label for="seed">Random seed</label>
-    <input id="seed" type="number" value="0" min="0" step="1">
-    <label for="speed">Playback: steps per frame <span id="speedVal"></span></label>
-    <input id="speed" type="range" min="1" max="20" step="1" value="2">
-    <div class="buttons">
-      <button id="startBtn">Start</button>
-      <button id="pauseBtn" class="secondary" disabled>Pause</button>
-      <button id="resetBtn" class="secondary">Reset</button>
-    </div>
-    <button id="refBtn" class="secondary wide">Run reference check</button>
-    <p class="cap">ρ, v_max and seed restart the run. p and playback speed apply live.</p>
-  </section>
-
-  <section class="panel" aria-label="Simulation">
-    <div class="views">
-      <div>
-        <canvas id="ring" width="360" height="360" aria-label="Ring road, cars coloured by speed"></canvas>
-        <p class="cap">Ring road. Red = stopped, green = full speed.</p>
+<div class="wrap">
+  <!-- ring + live readouts -->
+  <div class="grid hero">
+    <section class="card" aria-label="Ring road">
+      <div class="toolbar">
+        <button id="toggleBtn" class="primary" aria-pressed="false">Start<kbd>Space</kbd></button>
+        <button id="stepBtn" title="Advance one step">Step<kbd>S</kbd></button>
+        <button id="brakeBtn" title="Stop one random car and watch the wave">Tap brakes<kbd>B</kbd></button>
+        <button id="resetBtn">Reset<kbd>R</kbd></button>
       </div>
-      <div>
-        <canvas id="st" width="1000" height="300" aria-label="Space-time diagram"></canvas>
-        <p class="cap">Space-time diagram: x = position, newest step at the top, older steps scroll down. Red streaks are jams.</p>
+      <canvas id="ring" role="img" aria-label="Ring road with cars coloured by speed"></canvas>
+      <div class="legend"><span>stopped</span><i></i><span>v_max</span></div>
+    </section>
+
+    <section class="card" aria-label="Live results">
+      <h2>Live results</h2>
+      <div class="kpis">
+        <div class="kpi big">
+          <div class="k">Flow J (cars per cell per step, after a 500-step warm-up)</div>
+          <div class="v" id="outJ" aria-live="polite">–</div>
+          <div class="sub" id="outJsub"></div>
+          <div class="bar" aria-hidden="true"><i id="warm"></i></div>
+        </div>
+        <div class="kpi"><div class="k">Mean speed</div><div class="v" id="outV">–</div><div class="sub" id="outVk"></div></div>
+        <div class="kpi"><div class="k">Stopped cars</div><div class="v" id="outS">–</div><div class="sub">speed = 0</div></div>
+        <div class="kpi"><div class="k">J if p = 0</div><div class="v" id="outX">–</div><div class="sub">exact, no randomness</div></div>
       </div>
-    </div>
-    <div class="stats">
-      <div class="stat"><div class="k">Step t</div><div class="v" id="outT">0</div></div>
-      <div class="stat"><div class="k">Vehicles N</div><div class="v" id="outN">–</div></div>
-      <div class="stat"><div class="k">Flow J (after 500-step warm-up)</div><div class="v" id="outJ">–</div></div>
-      <div class="stat"><div class="k">Mean speed</div><div class="v" id="outV">–</div></div>
-      <div class="stat"><div class="k">Stopped vehicles</div><div class="v" id="outS">–</div></div>
-      <div class="stat"><div class="k">Exact J if p = 0</div><div class="v" id="outX">–</div></div>
-      <div class="stat"><div class="k">Conservation</div><div class="v" id="outC">–</div></div>
-    </div>
-  </section>
-</main>
+      <div class="status num">
+        <span>Step t = <b id="outT">0</b></span><span>Cars N = <b id="outN">–</b></span><span>Conservation: <b id="outC">–</b></span>
+      </div>
+    </section>
+  </div>
 
-<div class="bottom">
-  <section class="panel" id="verify" aria-label="Verification">
-    <h2>Verification</h2>
-    <p id="refOut">Not run yet.</p>
-    <p class="cap">Reference: p = 0, ρ = 0.05, v_max = 5 must give J = 0.25 (ρ·v_max, free flow), tolerance 0.001. The same check is in the notebook.</p>
+  <!-- space-time -->
+  <section class="card" aria-label="Space-time diagram">
+    <h2>Space-time diagram</h2>
+    <canvas id="st" role="img" aria-label="Space-time diagram: position across, time downwards, colour is speed"></canvas>
+    <p class="cap">Each row is the whole road at one moment, newest on top. Dark-red streaks are jams. Because they lean to the left, jams move <b>backwards</b> against the traffic, even though every car drives forwards.</p>
   </section>
 
-  <section class="panel">
-    <details open>
-      <summary>About / How to use</summary>
-      <p>Each second every car does four things at once: <b>1.</b> speeds up by 1 (up to v_max), <b>2.</b> brakes so it does not hit the car ahead, <b>3.</b> with probability p slows down by 1, <b>4.</b> moves forward by its speed. Flow J = ρ × mean speed, in cars per cell per step.</p>
-      <ul>
-        <li>Press <b>Start</b>. <b>Pause</b> freezes the run; <b>Reset</b> rebuilds the road with the current ρ, v_max and seed.</li>
-        <li>With p = 0 the road is deterministic: J = ρ·v_max for ρ ≤ 1/(v_max+1), otherwise 1 − ρ. The "Exact J" card shows this value.</li>
-        <li>With p &gt; 0 and a medium density (try ρ = 0.3, p = 0.25) jams form out of nothing and move backwards against the traffic.</li>
-        <li>This page shows <b>one</b> random run. The notebook averages 30 seeds and gives 95% confidence intervals, so small differences here are noise.</li>
-        <li>Random numbers here are not the same stream as the notebook, so p &gt; 0 results match statistically, not number for number.</li>
-      </ul>
-      <p>Everything runs in your browser. No data is sent anywhere.</p>
-    </details>
+  <!-- controls dock -->
+  <div class="grid dock" aria-label="Controls">
+    <section class="card">
+      <h2>Road <span class="tag">restarts the run</span></h2>
+      <label for="rho">Density ρ (cars per cell) <output id="rhoVal"></output></label>
+      <input id="rho" type="range" min="0.02" max="0.98" step="0.01" value="0.25">
+      <label for="vmax">Speed limit v_max (cells/step) <output id="vmaxVal"></output></label>
+      <input id="vmax" type="range" min="1" max="10" step="1" value="5">
+      <label for="seed">Random seed</label>
+      <input id="seed" type="number" value="0" min="0" step="1">
+    </section>
+    <section class="card">
+      <h2>Drivers <span class="tag">applies live</span></h2>
+      <label for="p">Braking probability p <output id="pVal"></output></label>
+      <input id="p" type="range" min="0" max="1" step="0.05" value="0.30">
+      <label for="speed">Playback (steps per frame) <output id="speedVal"></output></label>
+      <input id="speed" type="range" min="1" max="20" step="1" value="2">
+      <p class="cap">p = 0 means perfect drivers. Raise p and watch the jams grow.</p>
+    </section>
+    <section class="card">
+      <h2>Scenarios</h2>
+      <div class="presets">
+        <button data-rho="0.08" data-p="0" data-vmax="5">Free flow<small>ρ 0.08, p 0: everyone cruises</small></button>
+        <button data-rho="0.25" data-p="0.3" data-vmax="5">Phantom jams<small>ρ 0.25, p 0.3: matches the notebook figure</small></button>
+        <button data-rho="0.6" data-p="0.3" data-vmax="5">Gridlock<small>ρ 0.6, p 0.3: slow and dense</small></button>
+        <button data-rho="0.05" data-p="0" data-vmax="5">Reference<small>ρ 0.05, p 0: J must be 0.25</small></button>
+      </div>
+    </section>
+  </div>
+
+  <!-- fundamental diagram + verification -->
+  <div class="grid two">
+    <section class="card" aria-label="Where this run sits">
+      <h2>Where this run sits</h2>
+      <canvas id="fd" role="img" aria-label="Flow against density: exact p = 0 curve and the live run"></canvas>
+      <p class="cap">Dashed line: exact flow when p = 0, peaking at ρ = 1/(v_max+1). Dot: this run. Random braking pulls the dot below the line.</p>
+    </section>
+    <section class="card" id="verify" aria-label="Verification">
+      <h2>Verification</h2>
+      <span class="badge" id="refBadge">NOT RUN</span>
+      <p id="refOut" aria-live="polite">Not run yet.</p>
+      <button id="refBtn">Re-run reference check</button>
+      <p class="cap">Reference: p = 0, ρ = 0.05, v_max = 5 must give J = 0.25 (ρ·v_max, free flow), tolerance 0.001. The same check is in the notebook. Vehicle conservation (no two cars in one cell) is checked on every step.</p>
+    </section>
+  </div>
+
+  <!-- about -->
+  <section class="card about" aria-label="About">
+    <h2>About / How to use</h2>
+    <ol class="rules">
+      <li><b>Accelerate.</b> Every car speeds up by 1, up to v_max.</li>
+      <li><b>Brake.</b> It slows so it cannot hit the car ahead.</li>
+      <li><b>Dawdle.</b> With probability p it slows down by 1 for no reason.</li>
+      <li><b>Move.</b> All cars move forward by their speed at the same time.</li>
+    </ol>
+    <ul>
+      <li><b>Start</b> runs the road, <b>Pause</b> freezes it, <b>Reset</b> rebuilds it with the current ρ, v_max and seed. p and playback speed apply live.</li>
+      <li>Pick a <b>Scenario</b>, or try ρ = 0.25, p = 0.3: jams appear out of nothing and drift backwards. <b>Tap brakes</b> stops one car on demand.</li>
+      <li>Reference result: the verification card must read PASS (J = 0.25 at p = 0, ρ = 0.05, v_max = 5, tolerance 0.001), matching the notebook's p = 0 check.</li>
+      <li>With p = 0 the road is deterministic: J = ρ·v_max for ρ ≤ 1/(v_max+1), otherwise 1 − ρ.</li>
+      <li>This page shows <b>one</b> random run. The notebook averages 30 seeds with 95% confidence intervals, so small differences here are noise.</li>
+      <li>Random numbers here are not the same stream as the notebook, so results for p &gt; 0 match statistically, not number for number.</li>
+      <li>Everything runs in your browser. No data is sent anywhere.</li>
+    </ul>
   </section>
 </div>
-<footer>Nagel–Schreckenberg cellular automaton · <a href="https://github.com/USER/REPO">source and notebook</a></footer>
+<footer>Nagel–Schreckenberg cellular automaton · <a href="https://github.com/JaniduP2003/phantom-jam-nagel-schreckenberg-simulator">source and notebook</a></footer>
 
 <script>
 // ---------- seeded random numbers (reproducible runs) ----------
@@ -148,11 +249,14 @@ function init(L, N, rng) {
 // ! vehicles never overtake: array order stays cyclic order
 // ! gaps must come from the OLD positions, so finish all speeds before moving anyone
 function step(x, v, L, vmax, p, rng) {
-  // TODO(human): implement the four rules, same as step() in notebook/nasch.py
-  //   gap_i = (x[(i+1) % N] - x[i] - 1 + L) % L      empty cells ahead (N = 1 gives L - 1)
-  //   v_i   = min(v_i + 1, vmax, gap_i)               accelerate, then brake
-  //   if rng() < p and v_i > 0: v_i -= 1              random slowdown
-  //   x_i   = (x_i + v_i) % L                         move (after ALL v_i are set)
+  const N = x.length;
+  for (let i = 0; i < N; i++) {
+    const gap = (x[(i + 1) % N] - x[i] - 1 + L) % L;   // empty cells ahead (N = 1 gives L - 1)
+    let s = Math.min(v[i] + 1, vmax, gap);              // accelerate, then brake
+    if (rng() < p && s > 0) s--;                        // random slowdown
+    v[i] = s;
+  }
+  for (let i = 0; i < N; i++) x[i] = (x[i] + v[i]) % L; // move, only after ALL speeds are set
 }
 
 function distinct(x) { return new Set(x).size === x.length; }
@@ -172,99 +276,216 @@ function flow(rho, p, vmax, steps = 1000, warmup = 500, seed = 0) {
 
 // ---------- UI ----------
 const $ = (id) => document.getElementById(id);
-const ring = $("ring").getContext("2d"), st = $("st").getContext("2d");
+const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
 let sim = null, running = false, frame = null;
+
+// * speed palette = RdYlGn, same as the notebook figures (red = stopped)
+const PAL = ["#d73027", "#fc8d59", "#fee08b", "#d9ef8b", "#91cf60", "#1a9850"];
+const PAL_RGB = PAL.map((h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16)));
+const BG_RGB = [11, 18, 32];
+const shade = (v, vmax) => Math.round(5 * Math.min(v / vmax, 1));
+const INK = "#93a3bb", GRID = "rgba(147,163,187,.25)";
+
+// canvases: pixel buffer = CSS size x devicePixelRatio, so lines stay sharp
+const V = { ring: { c: $("ring") }, st: { c: $("st") }, fd: { c: $("fd") } };
+const buf = document.createElement("canvas"); buf.width = L; buf.height = ROWS;
+const bctx = buf.getContext("2d");
+
+function fit(o) {
+  const r = o.c.getBoundingClientRect(), d = window.devicePixelRatio || 1;
+  o.w = r.width; o.h = r.height;
+  o.c.width = Math.round(r.width * d); o.c.height = Math.round(r.height * d);
+  o.ctx = o.c.getContext("2d"); o.ctx.setTransform(d, 0, 0, d, 0, 0);
+}
 
 const readP = () => +$("p").value;
 function readFixed() { return { rho: +$("rho").value, vmax: +$("vmax").value, seed: Math.max(0, Math.floor(+$("seed").value) || 0) }; }
 
-function color(v, vmax) {                    // red (stopped) -> green (full speed)
-  const f = Math.min(v / vmax, 1);
-  return [Math.round(210 * (1 - f)), Math.round(40 + 140 * f), 40];
-}
-
 function showParams() {
   $("rhoVal").textContent = (+$("rho").value).toFixed(2);
   $("pVal").textContent = (+$("p").value).toFixed(2);
-  $("vmaxVal").textContent = $("vmax").value;
+  $("vmaxVal").textContent = $("vmax").value + " (" + Math.round(27 * $("vmax").value) + " km/h)";
   $("speedVal").textContent = $("speed").value;
 }
 
 function drawRing() {
-  const c = 180, r = 140;
-  ring.clearRect(0, 0, 360, 360);
-  ring.strokeStyle = "#cfd6de"; ring.lineWidth = 10;
-  ring.beginPath(); ring.arc(c, c, r, 0, 2 * Math.PI); ring.stroke();
+  const { ctx, w, h } = V.ring, c = w / 2, r = w * 0.37, lw = Math.max(8, w * 0.035);
+  ctx.clearRect(0, 0, w, h);
+  ctx.lineCap = "round";
+  ctx.strokeStyle = "#1b2740"; ctx.lineWidth = lw + 8;                       // road
+  ctx.beginPath(); ctx.arc(c, c, r, 0, 2 * Math.PI); ctx.stroke();
+  ctx.setLineDash([6, 12]); ctx.strokeStyle = "#2c3b5c"; ctx.lineWidth = 1.5; // lane marking
+  ctx.beginPath(); ctx.arc(c, c, r, 0, 2 * Math.PI); ctx.stroke(); ctx.setLineDash([]);
+  const len = Math.max(0.014, (2 * Math.PI) / L * 1.3);                      // car = short arc
+  ctx.lineWidth = lw;
   for (let i = 0; i < sim.N; i++) {
-    const a = 2 * Math.PI * sim.x[i] / L - Math.PI / 2, [R, G, B] = color(sim.v[i], sim.vmax);
-    ring.fillStyle = `rgb(${R},${G},${B})`;
-    ring.beginPath(); ring.arc(c + r * Math.cos(a), c + r * Math.sin(a), 4, 0, 2 * Math.PI); ring.fill();
+    const a = 2 * Math.PI * sim.x[i] / L - Math.PI / 2;
+    ctx.strokeStyle = PAL[shade(sim.v[i], sim.vmax)];
+    ctx.beginPath(); ctx.arc(c, c, r, a, a + len); ctx.stroke();
+  }
+  ctx.fillStyle = INK; ctx.textAlign = "center";
+  ctx.font = `600 ${w * 0.075}px system-ui, sans-serif`;
+  ctx.fillText(`ρ = ${sim.rho.toFixed(2)}`, c, c - 2);
+  ctx.font = `${w * 0.037}px system-ui, sans-serif`;
+  ctx.fillText(`${sim.N} cars · cars drive clockwise`, c, c + w * 0.065);
+}
+
+function drawRow() {                          // scroll buffer down 1 px, paint the newest row on top
+  bctx.drawImage(buf, 0, 1);
+  const img = bctx.createImageData(L, 1), d = img.data;
+  for (let i = 0; i < L; i++) { d[4 * i] = BG_RGB[0]; d[4 * i + 1] = BG_RGB[1]; d[4 * i + 2] = BG_RGB[2]; d[4 * i + 3] = 255; }
+  for (let i = 0; i < sim.N; i++) {
+    const [R, G, B] = PAL_RGB[shade(sim.v[i], sim.vmax)], k = 4 * sim.x[i];
+    d[k] = R; d[k + 1] = G; d[k + 2] = B;
+  }
+  bctx.putImageData(img, 0, 0);
+}
+
+function drawST() {                           // buffer inside drawn axes
+  const { ctx, w, h } = V.st, ml = 46, mb = 28, mt = 8, mr = 10, pw = w - ml - mr, ph = h - mb - mt;
+  ctx.clearRect(0, 0, w, h);
+  ctx.drawImage(buf, ml, mt, pw, ph);
+  ctx.strokeStyle = GRID; ctx.fillStyle = INK; ctx.lineWidth = 1; ctx.font = "11px system-ui, sans-serif";
+  ctx.strokeRect(ml + .5, mt + .5, pw, ph);
+  ctx.textAlign = "center";
+  for (let k = 0; k <= 4; k++) {              // x ticks: cells
+    const x = ml + pw * k / 4;
+    ctx.beginPath(); ctx.moveTo(x, mt + ph); ctx.lineTo(x, mt + ph + 4); ctx.stroke();
+    ctx.fillText(L * k / 4, x, mt + ph + 16);
+  }
+  ctx.fillText("position on the ring (cell)", ml + pw / 2, h - 2);
+  ctx.textAlign = "right";
+  for (let k = 0; k <= 3; k++) {              // y ticks: seconds ago
+    const y = mt + ph * k / 3;
+    ctx.beginPath(); ctx.moveTo(ml - 4, y); ctx.lineTo(ml, y); ctx.stroke();
+    ctx.fillText(k === 0 ? "now" : `-${ROWS * k / 3} s`, ml - 6, y + (k === 0 ? 10 : 4));
   }
 }
 
-function drawRow() {                         // scroll down 1 px, paint newest row on top
-  st.drawImage($("st"), 0, 1);
-  const img = st.createImageData(L, 1), d = img.data;
-  for (let i = 0; i < L * 4; i++) d[i] = 255;
-  for (let i = 0; i < sim.N; i++) {
-    const [R, G, B] = color(sim.v[i], sim.vmax), k = 4 * sim.x[i];
-    d[k] = R; d[k + 1] = G; d[k + 2] = B;
+function drawFD() {                           // exact p = 0 curve and the live (rho, J) point
+  const { ctx, w, h } = V.fd, ml = 40, mb = 28, mt = 10, mr = 12, pw = w - ml - mr, ph = h - mb - mt;
+  const vmax = sim.vmax, ymax = vmax / (vmax + 1) * 1.1, rc = 1 / (vmax + 1);
+  const X = (r) => ml + r * pw, Y = (j) => mt + ph * (1 - j / ymax);
+  ctx.clearRect(0, 0, w, h);
+  ctx.strokeStyle = GRID; ctx.fillStyle = INK; ctx.lineWidth = 1; ctx.font = "11px system-ui, sans-serif";
+  ctx.strokeRect(ml + .5, mt + .5, pw, ph);
+  ctx.textAlign = "center";
+  [0, 0.5, 1].forEach((r) => ctx.fillText(r, X(r), mt + ph + 14));
+  ctx.fillText("density ρ", ml + pw / 2, h - 2);
+  ctx.textAlign = "right";
+  [0, ymax / 2].forEach((j) => ctx.fillText(j.toFixed(2), ml - 5, Y(j) + 4));
+  ctx.setLineDash([5, 4]); ctx.strokeStyle = "#4cc9f0"; ctx.lineWidth = 1.8;
+  ctx.beginPath(); ctx.moveTo(X(0), Y(0)); ctx.lineTo(X(rc), Y(rc * vmax)); ctx.lineTo(X(1), Y(0)); ctx.stroke();
+  ctx.setLineDash([]);
+  const J = sim.cnt ? sim.N / L * sim.tot / sim.cnt : null;
+  if (J !== null) {
+    ctx.fillStyle = "#ffd166"; ctx.beginPath(); ctx.arc(X(sim.rho), Y(J), 6, 0, 2 * Math.PI); ctx.fill();
+  } else {
+    ctx.strokeStyle = "#ffd166"; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(X(sim.rho), Y(Math.min(sim.rho * vmax, 1 - sim.rho)), 6, 0, 2 * Math.PI); ctx.stroke();
   }
-  st.putImageData(img, 0, 0);
 }
 
 function showOutputs() {
-  const { rho, vmax } = sim;
+  const { rho, vmax } = sim, exact = Math.min(rho * vmax, 1 - rho);
   $("outT").textContent = sim.t;
   $("outN").textContent = sim.N;
-  $("outX").textContent = Math.min(rho * vmax, 1 - rho).toFixed(4);
-  $("outC").textContent = sim.ok ? "OK" : "VIOLATED"; $("outC").className = "v " + (sim.ok ? "ok" : "bad");
-  if (sim.t === 0) { ["outJ", "outV", "outS"].forEach((id) => ($(id).textContent = "–")); return; }
+  $("outX").textContent = exact.toFixed(4);
+  $("outC").textContent = sim.ok ? "OK" : "VIOLATED"; $("outC").className = sim.ok ? "ok" : "bad";
+  if (sim.t === 0) {
+    ["outJ", "outV", "outS"].forEach((id) => ($(id).textContent = "–"));
+    $("outVk").textContent = ""; $("outJsub").textContent = "Press Start to begin."; $("warm").style.width = "0";
+    return;
+  }
   const mean = sim.v.reduce((a, b) => a + b, 0) / sim.N, stopped = sim.v.filter((s) => s === 0).length;
-  $("outV").textContent = `${mean.toFixed(2)} cells/step (${(mean * 27).toFixed(0)} km/h)`;
+  $("outV").textContent = mean.toFixed(2);
+  $("outVk").textContent = `cells/step · ${(mean * 27).toFixed(0)} km/h`;
   $("outS").textContent = `${(100 * stopped / sim.N).toFixed(0)}%`;
-  $("outJ").textContent = sim.cnt ? (sim.N / L * sim.tot / sim.cnt).toFixed(4) : `warm-up ${sim.t}/${WARMUP}`;
+  if (sim.cnt) {
+    const J = sim.N / L * sim.tot / sim.cnt, pct = 100 * (J / exact - 1);
+    $("outJ").textContent = J.toFixed(4);
+    $("outJsub").textContent = `${pct >= 0 ? "+" : "−"}${Math.abs(pct).toFixed(0)}% vs. p = 0 · averaged over ${sim.cnt} steps`;
+    $("warm").style.width = "100%";
+  } else {
+    $("outJ").textContent = "…";
+    $("outJsub").textContent = `warming up: ${sim.t} / ${WARMUP} steps`;
+    $("warm").style.width = (100 * sim.t / WARMUP) + "%";
+  }
 }
 
-function loop() {
-  for (let k = 0; k < +$("speed").value; k++) {
+function drawAll() { drawRing(); drawST(); drawFD(); showOutputs(); }
+
+function advance(n) {
+  for (let k = 0; k < n; k++) {
     step(sim.x, sim.v, L, sim.vmax, readP(), sim.rng);
     sim.t++;
     if (!distinct(sim.x)) { sim.ok = false; pause(); }
     if (sim.t > WARMUP) { sim.tot += sim.v.reduce((a, b) => a + b, 0) / sim.N; sim.cnt++; }
     drawRow();
   }
-  drawRing(); showOutputs();
-  if (running) frame = requestAnimationFrame(loop);
+  drawAll();
 }
 
-function start() { running = true; $("startBtn").disabled = true; $("pauseBtn").disabled = false; frame = requestAnimationFrame(loop); }
-function pause() { running = false; if (frame) cancelAnimationFrame(frame); $("startBtn").disabled = false; $("pauseBtn").disabled = true; }
+function loop() { advance(+$("speed").value); if (running) frame = requestAnimationFrame(loop); }
+
+function setToggle() { $("toggleBtn").firstChild.textContent = running ? "Pause" : "Start"; $("toggleBtn").setAttribute("aria-pressed", running); }
+function start() { if (running) return; running = true; setToggle(); frame = requestAnimationFrame(loop); }
+function pause() { running = false; if (frame) cancelAnimationFrame(frame); setToggle(); }
+function toggle() { running ? pause() : start(); }
+function stepOnce() { pause(); advance(1); }
+
 function reset() {
   pause();
   const f = readFixed(), rng = mulberry32(f.seed), N = Math.round(f.rho * L), s = init(L, N, rng);
   sim = { ...f, rng, N, x: s.x, v: s.v, t: 0, tot: 0, cnt: 0, ok: true };
-  st.clearRect(0, 0, L, ROWS); st.fillStyle = "#fff"; st.fillRect(0, 0, L, ROWS);
-  drawRing(); showOutputs();
+  bctx.fillStyle = `rgb(${BG_RGB})`; bctx.fillRect(0, 0, L, ROWS);
+  drawAll();
 }
 
-function reference() {                       // * p = 0, rho = 0.05 -> J = 0.25
+// * one car stops dead: with p = 0 the wave it starts is easy to follow
+function tapBrakes() { if (sim.N) { sim.v[Math.floor(Math.random() * sim.N)] = 0; if (!running) drawAll(); } }
+
+function applyPreset(b) {
+  $("rho").value = b.dataset.rho; $("p").value = b.dataset.p; $("vmax").value = b.dataset.vmax;
+  showParams(); reset(); if (!reduced) start();
+}
+
+function reference() {                        // * p = 0, rho = 0.05 -> J = 0.25
   let msg, ok = false;
   try {
     const J = flow(0.05, 0, 5);
     ok = Math.abs(J - 0.25) <= 1e-3;
-    msg = `${ok ? "PASS" : "FAIL"}: measured J = ${J.toFixed(4)}, expected 0.2500 (tolerance 0.001)`;
-  } catch (e) { msg = "FAIL: " + e.message; }
-  $("refOut").textContent = msg; $("refOut").className = ok ? "ok" : "bad";
+    msg = `Measured J = ${J.toFixed(4)}, expected 0.2500 (tolerance 0.001).`;
+  } catch (e) { msg = e.message; }
+  $("refOut").textContent = msg;
+  $("refBadge").textContent = ok ? "PASS" : "FAIL"; $("refBadge").className = "badge " + (ok ? "ok" : "bad");
 }
 
-$("startBtn").addEventListener("click", start);
-$("pauseBtn").addEventListener("click", pause);
+$("toggleBtn").addEventListener("click", toggle);
+$("stepBtn").addEventListener("click", stepOnce);
+$("brakeBtn").addEventListener("click", tapBrakes);
 $("resetBtn").addEventListener("click", reset);
 $("refBtn").addEventListener("click", reference);
+document.querySelectorAll(".presets button").forEach((b) => b.addEventListener("click", () => applyPreset(b)));
 ["rho", "p", "vmax", "speed"].forEach((id) => $(id).addEventListener("input", showParams));
 ["rho", "vmax", "seed"].forEach((id) => $(id).addEventListener("change", reset));
+
+document.addEventListener("keydown", (e) => {
+  if (e.ctrlKey || e.metaKey || e.altKey || e.target.matches("input[type=number]")) return;
+  const k = e.key.toLowerCase();
+  if (e.code === "Space" && !e.target.matches("button")) { e.preventDefault(); toggle(); }
+  else if (k === "s") stepOnce();
+  else if (k === "b") tapBrakes();
+  else if (k === "r") reset();
+});
+
+// deferred to the next frame so the browser never logs "ResizeObserver loop" warnings
+const ro = new ResizeObserver(() => requestAnimationFrame(() => { Object.values(V).forEach(fit); if (sim) drawAll(); }));
+Object.values(V).forEach((o) => ro.observe(o.c));
+
+if (reduced) $("speed").value = 1;
+Object.values(V).forEach(fit);
 showParams(); reset(); reference();
+if (!reduced) start();
 </script>
 </body>
 </html>
