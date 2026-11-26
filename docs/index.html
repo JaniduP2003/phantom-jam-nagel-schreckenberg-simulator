@@ -88,6 +88,18 @@
   .presets button { text-align:left; }
   .presets small { display:block; color:var(--muted); font-size:.76rem; }
 
+  /* speed dial */
+  .dial svg { display:block; width:150px; margin:0 auto; cursor:grab; touch-action:none; user-select:none; border-radius:50%; }
+  .dial svg:active { cursor:grabbing; }
+  #dTrack, #dFill { fill:none; stroke-width:6; stroke-linecap:round; }
+  #dTrack { stroke:var(--line); } #dFill { stroke:var(--accent); }
+  .dial .knob { fill:var(--card2); stroke:var(--line); stroke-width:2; }
+  #dPtr { stroke:var(--accent); stroke-width:3.5; stroke-linecap:round; }
+  #dTxt { fill:var(--ink); font-size:17px; font-weight:650; }
+  .dial .unit { fill:var(--muted); font-size:8px; }
+  .dialchips { display:flex; justify-content:center; gap:6px; margin-top:8px; }
+  .dialchips button { flex:none; padding:3px 10px; font-size:.78rem; border-radius:99px; }
+
   /* verification */
   .badge { display:inline-block; padding:3px 12px; border-radius:99px; font-weight:700; font-size:.82rem; background:var(--line); color:var(--muted); }
   .badge.ok { background:rgba(61,220,151,.16); color:var(--ok); }
@@ -167,8 +179,22 @@
       <h2>Drivers <span class="tag">applies live</span></h2>
       <label for="p">Braking probability p <output id="pVal"></output></label>
       <input id="p" type="range" min="0" max="1" step="0.05" value="0.30">
-      <label for="speed">Playback (steps per frame) <output id="speedVal"></output></label>
-      <input id="speed" type="range" min="1" max="20" step="1" value="2">
+      <label id="speedLbl">Simulation speed <output id="speedVal"></output></label>
+      <div class="dial">
+        <svg id="dial" viewBox="0 0 120 120" role="slider" tabindex="0" aria-labelledby="speedLbl"
+             aria-valuemin="0.1" aria-valuemax="600" aria-valuenow="10" aria-valuetext="10 steps per second">
+          <path id="dTrack" d="M 26.07 93.94 A 48 48 0 1 1 93.93 93.94"/>
+          <path id="dFill" d=""/>
+          <circle class="knob" cx="60" cy="60" r="36"/>
+          <line id="dPtr" x1="60" y1="27" x2="60" y2="38"/>
+          <text id="dTxt" x="60" y="62" text-anchor="middle">10</text>
+          <text class="unit" x="60" y="76" text-anchor="middle">steps / s</text>
+        </svg>
+        <div class="dialchips" role="group" aria-label="Speed shortcuts">
+          <button data-rate="1">1</button><button data-rate="10">10</button><button data-rate="60">60</button><button data-rate="300">300</button>
+        </div>
+      </div>
+      <p class="cap">Drag the dial, scroll over it, or use the arrow keys (log scale, 0.1 to 600 steps/s). Double-click resets to 10.</p>
       <p class="cap">p = 0 means perfect drivers. Raise p and watch the jams grow.</p>
     </section>
     <section class="card">
@@ -208,7 +234,7 @@
       <li><b>Move.</b> All cars move forward by their speed at the same time.</li>
     </ol>
     <ul>
-      <li><b>Start</b> runs the road, <b>Pause</b> freezes it, <b>Reset</b> rebuilds it with the current ρ, v_max and seed. p and playback speed apply live.</li>
+      <li><b>Start</b> runs the road, <b>Pause</b> freezes it, <b>Reset</b> rebuilds it with the current ρ, v_max and seed. p and the simulation speed apply live; turn the speed down to watch single changes.</li>
       <li>Pick a <b>Scenario</b>, or try ρ = 0.25, p = 0.3: jams appear out of nothing and drift backwards. <b>Tap brakes</b> stops one car on demand.</li>
       <li>Reference result: the verification card must read PASS (J = 0.25 at p = 0, ρ = 0.05, v_max = 5, tolerance 0.001), matching the notebook's p = 0 check.</li>
       <li>With p = 0 the road is deterministic: J = ρ·v_max for ρ ≤ 1/(v_max+1), otherwise 1 − ρ.</li>
@@ -305,7 +331,6 @@ function showParams() {
   $("rhoVal").textContent = (+$("rho").value).toFixed(2);
   $("pVal").textContent = (+$("p").value).toFixed(2);
   $("vmaxVal").textContent = $("vmax").value + " (" + Math.round(27 * $("vmax").value) + " km/h)";
-  $("speedVal").textContent = $("speed").value;
 }
 
 function drawRing() {
@@ -425,10 +450,19 @@ function advance(n) {
   drawAll();
 }
 
-function loop() { advance(+$("speed").value); if (running) frame = requestAnimationFrame(loop); }
+// * time-based: the speed knob is real steps per second, whatever the screen's frame rate
+let lastTs = 0, acc = 0;
+function loop(ts) {
+  acc += lastTs ? (ts - lastTs) / 1000 * rate : 0;
+  lastTs = ts;
+  const n = Math.min(Math.floor(acc), 20);   // cap after a hidden tab so it never lurches
+  acc = n === 20 ? 0 : acc - n;
+  if (n) advance(n);
+  if (running) frame = requestAnimationFrame(loop);
+}
 
 function setToggle() { $("toggleBtn").firstChild.textContent = running ? "Pause" : "Start"; $("toggleBtn").setAttribute("aria-pressed", running); }
-function start() { if (running) return; running = true; setToggle(); frame = requestAnimationFrame(loop); }
+function start() { if (running) return; running = true; lastTs = 0; acc = 0; setToggle(); frame = requestAnimationFrame(loop); }
 function pause() { running = false; if (frame) cancelAnimationFrame(frame); setToggle(); }
 function toggle() { running ? pause() : start(); }
 function stepOnce() { pause(); advance(1); }
@@ -466,7 +500,7 @@ $("brakeBtn").addEventListener("click", tapBrakes);
 $("resetBtn").addEventListener("click", reset);
 $("refBtn").addEventListener("click", reference);
 document.querySelectorAll(".presets button").forEach((b) => b.addEventListener("click", () => applyPreset(b)));
-["rho", "p", "vmax", "speed"].forEach((id) => $(id).addEventListener("input", showParams));
+["rho", "p", "vmax"].forEach((id) => $(id).addEventListener("input", showParams));
 ["rho", "vmax", "seed"].forEach((id) => $(id).addEventListener("change", reset));
 
 document.addEventListener("keydown", (e) => {
@@ -478,11 +512,52 @@ document.addEventListener("keydown", (e) => {
   else if (k === "r") reset();
 });
 
+// ---------- speed dial: log scale, 270-degree sweep, 0.1 to 600 steps per second ----------
+const DIAL_MIN = 0.1, DIAL_MAX = 600, DIAL_DEF = 10, SWEEP = 135, dialEl = $("dial");
+let rate = DIAL_DEF;
+const tOf = (r) => Math.log(r / DIAL_MIN) / Math.log(DIAL_MAX / DIAL_MIN);
+const rOf = (t) => DIAL_MIN * Math.pow(DIAL_MAX / DIAL_MIN, Math.min(1, Math.max(0, t)));
+
+function arc(a0, a1, r) {                     // svg arc from angle a0 to a1 (degrees, 0 = up, clockwise)
+  const pt = (a) => { const q = a * Math.PI / 180; return (60 + r * Math.sin(q)).toFixed(2) + " " + (60 - r * Math.cos(q)).toFixed(2); };
+  return `M ${pt(a0)} A ${r} ${r} 0 ${a1 - a0 > 180 ? 1 : 0} 1 ${pt(a1)}`;
+}
+
+function setRate(r) {
+  rate = Math.min(DIAL_MAX, Math.max(DIAL_MIN, r));
+  const a = -SWEEP + 2 * SWEEP * tOf(rate), txt = rate < 10 ? rate.toFixed(1) : String(Math.round(rate));
+  $("dFill").setAttribute("d", a > -SWEEP + 0.5 ? arc(-SWEEP, a, 48) : "");
+  $("dPtr").setAttribute("transform", `rotate(${a} 60 60)`);
+  $("dTxt").textContent = txt;
+  $("speedVal").textContent = txt + " steps/s";
+  dialEl.setAttribute("aria-valuenow", rate.toFixed(1));
+  dialEl.setAttribute("aria-valuetext", txt + " steps per second");
+}
+
+function dialFromPointer(e) {                 // pointer angle around the dial centre -> rate
+  const b = dialEl.getBoundingClientRect();
+  let a = Math.atan2(e.clientX - (b.left + b.width / 2), -(e.clientY - (b.top + b.height / 2))) * 180 / Math.PI;
+  a = Math.max(-SWEEP, Math.min(SWEEP, a));  // the gap at the bottom clamps to the nearest end
+  setRate(rOf((a + SWEEP) / (2 * SWEEP)));
+}
+const nudge = (d) => setRate(rOf(tOf(rate) + d));
+dialEl.addEventListener("pointerdown", (e) => { dialEl.setPointerCapture(e.pointerId); dialFromPointer(e); });
+dialEl.addEventListener("pointermove", (e) => { if (e.buttons) dialFromPointer(e); });
+dialEl.addEventListener("wheel", (e) => { e.preventDefault(); nudge(e.deltaY < 0 ? 0.02 : -0.02); }, { passive: false });
+dialEl.addEventListener("dblclick", () => setRate(DIAL_DEF));
+dialEl.addEventListener("keydown", (e) => {
+  const d = { ArrowRight: .02, ArrowUp: .02, ArrowLeft: -.02, ArrowDown: -.02, PageUp: .1, PageDown: -.1 }[e.key];
+  if (d) { e.preventDefault(); nudge(d); }
+  else if (e.key === "Home") { e.preventDefault(); setRate(DIAL_MIN); }
+  else if (e.key === "End") { e.preventDefault(); setRate(DIAL_MAX); }
+});
+document.querySelectorAll(".dialchips button").forEach((b) => b.addEventListener("click", () => setRate(+b.dataset.rate)));
+
 // deferred to the next frame so the browser never logs "ResizeObserver loop" warnings
 const ro = new ResizeObserver(() => requestAnimationFrame(() => { Object.values(V).forEach(fit); if (sim) drawAll(); }));
 Object.values(V).forEach((o) => ro.observe(o.c));
 
-if (reduced) $("speed").value = 1;
+setRate(reduced ? 1 : DIAL_DEF);
 Object.values(V).forEach(fit);
 showParams(); reset(); reference();
 if (!reduced) start();

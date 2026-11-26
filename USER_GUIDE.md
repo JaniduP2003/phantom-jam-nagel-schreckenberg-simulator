@@ -12,7 +12,7 @@
 | Braking probability p | Chance each car randomly slows by 1 per step. Applies live | 0 – 1 | 0.30 |
 | Speed limit v_max | Cells / step (1 cell = 7.5 m, 1 step = 1 s). Restarts the run | 1 – 10 | 5 |
 | Random seed | Same seed, same run. Restarts the run | 0 and up | 0 |
-| Playback | Steps simulated per animation frame | 1 – 20 | 2 |
+| Simulation speed dial | Steps simulated per second, log scale. Drag, scroll, arrow keys, or the 1 / 10 / 60 / 300 shortcuts; double-click resets. Applies live | 0.1 – 600 | 10 |
 | Start / Pause (`Space`) | Runs or pauses the simulation | — | — |
 | Step (`S`) | Advances exactly one step | — | — |
 | Tap brakes (`B`) | Stops one random car; with p = 0 you can follow the wave it starts | — | — |
