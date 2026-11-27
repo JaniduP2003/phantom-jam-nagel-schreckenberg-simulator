@@ -2,7 +2,7 @@
 
 A vectorised NumPy simulation of the Nagel–Schreckenberg cellular automaton on a single-lane ring road, used to find the vehicle density at which free flow breaks down into phantom traffic jams and how driver randomness shifts it.
 
-**[Live demo](https://janidup2003.github.io/phantom-jam-nagel-schreckenberg-simulator/)** · [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/JaniduP2003/phantom-jam-nagel-schreckenberg-simulator/blob/main/notebook/phantom-jam-nagel-schreckenberg-simulator.ipynb)
+**[Live demo](https://janidup2003.github.io/phantom-jam-nagel-schreckenberg-simulator/)** · [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/drive/1AshMs_diZHNV_uxzsABqaz8-OnJKWFjE?usp=sharing)
 
 <!-- Add once it exists: ![Screenshot of the web demo](figures/demo-screenshot.png) -->
 
